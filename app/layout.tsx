@@ -7,7 +7,14 @@ const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const cormorant = Cormorant_Garamond({ variable: "--font-serif", subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"] });
 const playfair = Playfair_Display({ variable: "--font-display", subsets: ["latin"], style: ["normal", "italic"] });
 
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "TEN / TEN — Digital Worlds", template: "%s — TEN / TEN" },
   description: "Ten original experiments in web design, motion, typography and code by GPT-5.6.",
   icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },

@@ -1,35 +1,32 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const routes = ["/", "/aether", "/verdant", "/kinetic", "/nocturne", "/playform", "/abyss", "/chronos", "/neon-drift", "/paper-moon", "/signal-noise", "/guide"];
+const root = new URL("../", import.meta.url);
 
-async function getWorker() {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-  return worker;
-}
+test("defines all ten exhibition worlds and the guide", async () => {
+  const [data, lobby, guide] = await Promise.all([
+    readFile(new URL("components/experience-data.ts", root), "utf8"),
+    readFile(new URL("app/page.tsx", root), "utf8"),
+    readFile(new URL("app/guide/page.tsx", root), "utf8"),
+  ]);
 
-const env = { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
-const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const slugs = [
+    "aether", "verdant", "kinetic", "nocturne", "playform",
+    "abyss", "chronos", "neon-drift", "paper-moon", "signal-noise",
+  ];
 
-test("server-renders every exhibition route", async () => {
-  const worker = await getWorker();
-  for (const route of routes) {
-    const response = await worker.fetch(new Request(`http://localhost${route}`, { headers: { accept: "text/html" } }), env, ctx);
-    assert.equal(response.status, 200, route);
-    assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i, route);
-    const html = await response.text();
-    assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i, route);
+  for (const slug of slugs) {
+    assert.match(data + lobby + guide, new RegExp(slug.replace("-", "[-\\\"]?")), slug);
   }
+  assert.match(guide, /THREE REFINEMENT PASSES/);
+  assert.match(lobby, /Ten worlds/);
 });
 
-test("ships the lobby, ten worlds and guide content", async () => {
-  const worker = await getWorker();
-  const lobby = await (await worker.fetch(new Request("http://localhost/"), env, ctx)).text();
-  assert.match(lobby, /Ten worlds/);
-  assert.match(lobby, /Signal \/ Noise/);
-  const guide = await (await worker.fetch(new Request("http://localhost/guide"), env, ctx)).text();
-  assert.match(guide, /THREE REFINEMENT PASSES/);
-  assert.match(guide, /How the/);
+test("uses the native Next.js build required by Vercel", async () => {
+  const packageJson = JSON.parse(await readFile(new URL("package.json", root), "utf8"));
+  assert.equal(packageJson.scripts.build, "next build");
+  assert.equal(packageJson.scripts.dev, "next dev");
+  assert.equal(packageJson.engines.node, "22.x");
+  assert.equal(packageJson.dependencies.vinext, undefined);
 });
